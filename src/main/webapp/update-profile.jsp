@@ -1,3 +1,4 @@
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="en">
@@ -28,12 +29,12 @@
                             <div class="form-group col-md-6">
                                 <label>First Name</label>
                                 <input name="firstName" type="text" class="form-control" placeholder="First Name"
-                                       value="${sessionScope.user.firstName}">
+                                       value="${fn:escapeXml(sessionScope.user.firstName)}">
                             </div>
                             <div class="form-group col-md-6">
                                 <label>Last Name</label>
                                 <input name="lastName" type="text" class="form-control" placeholder="Last Name"
-                                       value="${sessionScope.user.lastName}">
+                                       value="${fn:escapeXml(sessionScope.user.lastName)}">
                             </div>
                         </div>
 
@@ -41,13 +42,13 @@
                             <div class="form-group col-md-6">
                                 <label>Phone Number</label>
                                 <input name="phone" type="tel" class="form-control" placeholder="Phone Number"
-                                       value="${sessionScope.user.phone}">
+                                       value="${fn:escapeXml(sessionScope.user.phone)}">
                             </div>
 
                             <div class="form-group col-md-6">
                                 <label>Email address</label>
                                 <input name="email" type="email" class="form-control" placeholder="Email Address"
-                                       value="${sessionScope.user.email}">
+                                       value="${fn:escapeXml(sessionScope.user.email)}">
                             </div>
                         </div>
 
@@ -68,7 +69,7 @@
                             <div class="form-group col-md-6">
                                 <label>Country</label>
                                 <input name="country" type="text" class="form-control" placeholder="Country"
-                                       value="${sessionScope.user.address.country}">
+                                       value="${fn:escapeXml(sessionScope.user.address.country)}">
                             </div>
                             <div class="form-group col-md-6">
                                 <label>Birth Date</label>
@@ -81,12 +82,12 @@
                             <div class="form-group col-md-6">
                                 <label>State</label>
                                 <input name="state" type="text" class="form-control" placeholder="State"
-                                       value="${sessionScope.user.address.state}">
+                                       value="${fn:escapeXml(sessionScope.user.address.state)}">
                             </div>
                             <div class="form-group col-md-6">
                                 <label>City</label>
                                 <input name="city" type="text" class="form-control" placeholder="City"
-                                       value="${sessionScope.user.address.city}">
+                                       value="${fn:escapeXml(sessionScope.user.address.city)}">
                             </div>
                         </div>
 
@@ -94,12 +95,12 @@
                             <div class="form-group col-md-6">
                                 <label>Street</label>
                                 <input name="street" type="text" class="form-control" placeholder="Street"
-                                       value="${sessionScope.user.address.street}">
+                                       value="${fn:escapeXml(sessionScope.user.address.street)}">
                             </div>
                             <div class="form-group col-md-6">
                                 <label>Postal Code</label>
                                 <input name="zipCode" type="text" class="form-control" placeholder="ZIP Code"
-                                       value="${sessionScope.user.address.zipCode}">
+                                       value="${fn:escapeXml(sessionScope.user.address.zipCode)}">
                             </div>
                         </div>
 
@@ -144,7 +145,7 @@
                 <div class="card-header">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <h5 class="title">${sessionScope.user.firstName} ${sessionScope.user.lastName}</h5>
+                            <h5 class="title">${fn:escapeXml(sessionScope.user.firstName)} ${fn:escapeXml(sessionScope.user.lastName)}</h5>
                         </div>
                         <div>
                             <p class="card-text"><small

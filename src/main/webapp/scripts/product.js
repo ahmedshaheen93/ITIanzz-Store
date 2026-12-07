@@ -52,7 +52,11 @@ $(document).ready(function ()
 
     $(".deleteProduct").on('click',function (event) {
         var productId = event.target.id;
-        window.location.href = "deleteProduct?id="+productId;
+        // deleting changes data, so it must be a POST (a GET link is open to CSRF)
+        var form = $('<form method="post" action="deleteProduct"></form>');
+        form.append($('<input type="hidden" name="id">').val(productId));
+        $('body').append(form);
+        form.submit();
     });
 
 });

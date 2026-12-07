@@ -3,7 +3,7 @@ package eg.gov.iti.jets.controller.user;
 import eg.gov.iti.jets.model.dto.UserDto;
 import eg.gov.iti.jets.service.MailService;
 import eg.gov.iti.jets.service.UserService;
-import eg.gov.iti.jets.utilty.RandomPassword;
+import eg.gov.iti.jets.utilty.AppUrl;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -11,6 +11,8 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 @WebServlet(name = "forgetPassword", urlPatterns = "/forgetPassword")
 public class ForgetPasswordController extends HttpServlet {
@@ -23,16 +25,16 @@ public class ForgetPasswordController extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String email = req.getParameter("email");
         UserService userService = (UserService) getServletContext().getAttribute("userService");
-        UserDto user = userService.findByEmail(email);
-        if (user != null) {
+        // the password is NOT changed here; the user gets a signed one-time link
+        String token = userService.createPasswordResetToken(email == null ? null : email.trim());
+        if (token != null) {
+            UserDto user = userService.findByEmail(email.trim());
             MailService mailService = (MailService) getServletContext().getAttribute("mailService");
-            String randomPassword = RandomPassword.getRandomPassword(10);
-            user = userService.update(user, randomPassword);
-            mailService.sendForgetPasswordMail(user, randomPassword);
-            resp.sendRedirect("/iti-store/login?mail=true");
-        } else {
-            req.setAttribute("errorMessage", "this email isn't found please check your data");
-            req.getRequestDispatcher("forgetPassword.jsp").include(req, resp);
+            String resetLink = AppUrl.base(req) + "/resetPassword?token="
+                    + URLEncoder.encode(token, StandardCharsets.UTF_8);
+            mailService.sendPasswordResetMail(user, resetLink);
         }
+        // same answer whether or not the email exists, so accounts cannot be enumerated
+        resp.sendRedirect(req.getContextPath() + "/login?mail=true");
     }
 }

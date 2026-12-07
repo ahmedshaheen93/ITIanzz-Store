@@ -18,17 +18,24 @@ public class MakeAsAdminController extends HttpServlet {
     private static final long serialVersionUID = -9136948782924948631L;
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        // POST only: a GET link could be triggered by any page the admin visits (CSRF)
 
         UserService userService = (UserService) getServletContext().getAttribute("userService");
         String idParameter = req.getParameter("id");
         String adminParameter = req.getParameter("admin");
         if (idParameter != null && adminParameter != null) {
 
-            Long id = Long.parseLong(idParameter);
+            Long id;
+            try {
+                id = Long.parseLong(idParameter);
+            } catch (NumberFormatException e) {
+                resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                return;
+            }
             Role role = Role.CUSTOMER_ROLE;
             try {
-                UserDto user = userService.findUserById(id);
+                UserDto user = userService.findUserById(id); // throws if the id is unknown
                 if (adminParameter.equals("true")) {
                     role = Role.ADMIN_ROLE;
                 }
@@ -41,8 +48,4 @@ public class MakeAsAdminController extends HttpServlet {
         resp.sendRedirect("customers");
     }
 
-    @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        super.doPost(req, resp);
-    }
 }

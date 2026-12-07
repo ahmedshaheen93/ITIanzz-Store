@@ -36,13 +36,20 @@ public class UpdateProductController extends HttpServlet {
         productService = (ProductService) getServletContext().getAttribute("productService");
         categoryService = (CategoryService) getServletContext().getAttribute("categoryService");
         String idParam = req.getParameter("id");
-        if (idParam != null) {
-            Product product = productService.findById(Long.valueOf(idParam));
-            req.setAttribute("product", product);
-            List<Category> allCategories = categoryService.getAllCategories();
-            req.setAttribute("allCategories", allCategories);
-            req.getRequestDispatcher("update-product.jsp").include(req, resp);
+        Product product = null;
+        try {
+            product = idParam == null ? null : productService.findById(Long.valueOf(idParam));
+        } catch (NumberFormatException e) {
+            // handled below
         }
+        if (product == null) {
+            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        req.setAttribute("product", product);
+        List<Category> allCategories = categoryService.getAllCategories();
+        req.setAttribute("allCategories", allCategories);
+        req.getRequestDispatcher("update-product.jsp").include(req, resp);
     }
 
     @Override
@@ -50,8 +57,16 @@ public class UpdateProductController extends HttpServlet {
 
         productService = (ProductService) getServletContext().getAttribute("productService");
         categoryService = (CategoryService) getServletContext().getAttribute("categoryService");
-        long productId = Long.parseLong(req.getParameter("productId"));
-        Product product = productService.findById(productId);
+        Product product;
+        try {
+            product = productService.findById(Long.parseLong(req.getParameter("productId")));
+        } catch (NumberFormatException e) {
+            product = null;
+        }
+        if (product == null) {
+            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
         String productName = req.getParameter("productName");
         String description = req.getParameter("description");
         String manufacturingName = req.getParameter("manufacturingName");
@@ -63,8 +78,14 @@ public class UpdateProductController extends HttpServlet {
 
         String[] categories = req.getParameterValues("categories");
         List<Category> categoryList = new ArrayList<>();
-        Arrays.asList(categories).forEach((categoryId) ->
-                categoryList.add(categoryService.getCategoryById(Long.valueOf(categoryId))));
+        if (categories != null) {
+            for (String categoryId : categories) {
+                Category category = categoryService.getCategoryById(Long.valueOf(categoryId));
+                if (category != null) {
+                    categoryList.add(category);
+                }
+            }
+        }
         ImageService imageService = (ImageService) getServletContext().getAttribute("imageService");
         String userHomeDir = System.getProperty("user.home") + "/iti-store/images";
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -74,14 +95,23 @@ public class UpdateProductController extends HttpServlet {
         product.setDescription(description);
         product.setManufacturingName(manufacturingName);
         product.setManufacturingDate(LocalDate.parse(manufacturingDate, formatter));
-        product.setExpirationDate(LocalDate.parse(expirationDate, formatter));
+        if (expirationDate != null && !expirationDate.trim().isEmpty()) {
+            product.setExpirationDate(LocalDate.parse(expirationDate, formatter));
+        } else {
+            product.setExpirationDate(null);
+        }
         product.setQuantity(Integer.parseInt(quantity));
-        product.setPrimaryImage(allImages.stream().findFirst().get());
+        // keep the current images unless new ones were uploaded
+        if (!allImages.isEmpty()) {
+            product.setPrimaryImage(allImages.stream().findFirst().get());
+        }
         product.setBuyPrice(Double.parseDouble(buyPrice));
         product.setSellPrice(Double.parseDouble(sellPrice));
 
-        product.getImages().clear();
-        product.getImages().addAll(allImages);
+        if (!allImages.isEmpty()) {
+            product.getImages().clear();
+            product.getImages().addAll(allImages);
+        }
         product.getCategories().clear();
         product.getCategories().addAll(categoryList);
         Product product1 = productService.updateProduct(product);

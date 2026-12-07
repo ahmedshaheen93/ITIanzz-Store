@@ -50,7 +50,16 @@ public class AddProduct extends HttpServlet {
         String categoryId = (String) req.getParameter("categories");
 //        Part images = req.getPart("images");
         Product product = new Product();
-        Category categoryById = categoryService.getCategoryById(Long.parseLong(categoryId));
+        Category categoryById;
+        try {
+            categoryById = categoryService.getCategoryById(Long.parseLong(categoryId));
+        } catch (NumberFormatException e) {
+            categoryById = null;
+        }
+        if (categoryById == null) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "invalid category");
+            return;
+        }
 
         //todo validation
         //@noura
@@ -68,7 +77,8 @@ public class AddProduct extends HttpServlet {
             product.setExpirationDate(LocalDate.parse(expirationDate, formatter));
         }
         product.setQuantity(Integer.parseInt(quantity));
-        product.setPrimaryImage(allImages.stream().findFirst().get());
+        // primary image is optional; the mapper handles a product without one
+        product.setPrimaryImage(allImages.stream().findFirst().orElse(null));
         product.setBuyPrice(Double.parseDouble(buyPrice));
         product.setSellPrice(Double.parseDouble(sellPrice));
         product.getImages().addAll(allImages);
@@ -77,8 +87,10 @@ public class AddProduct extends HttpServlet {
 
         ProductService productService = (ProductService) getServletContext().getAttribute("productService");
         Product product1 = productService.addNewProduct(product);
-        if (product1.getProductId() > 0) {
-            resp.sendRedirect("/iti-store/products");
+        if (product1.getProductId() != null && product1.getProductId() > 0) {
+            resp.sendRedirect(req.getContextPath() + "/products");
+        } else {
+            resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "product was not saved");
         }
     }
 }

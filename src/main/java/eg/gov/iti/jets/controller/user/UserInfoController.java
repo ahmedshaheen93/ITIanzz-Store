@@ -21,9 +21,10 @@ public class UserInfoController extends HttpServlet {
             try {
                 UserService userService = (UserService) getServletContext().getAttribute("userService");
                 UserDto userDto = userService.findUserById(Long.parseLong(id));
+                resp.setContentType("application/json");
                 String json = new Gson().toJson(userDto);
                 resp.getWriter().write(json);
-            } catch (UserNotFoundException e) {
+            } catch (UserNotFoundException | NumberFormatException e) {
                 e.printStackTrace();
                 resp.getWriter().write("{}");
             }

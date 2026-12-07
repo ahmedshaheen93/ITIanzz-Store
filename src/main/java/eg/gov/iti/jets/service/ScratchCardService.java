@@ -8,4 +8,9 @@ public interface ScratchCardService {
     ScratchCard updateScratchCard(ScratchCard scratchCard);
 
     ScratchCard create(Double amount);
+
+    /**
+     * @return the user's new balance, or null if the card cannot be redeemed by this user
+     */
+    Double redeem(String cardNumber, Long userId);
 }

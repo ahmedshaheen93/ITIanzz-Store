@@ -24,9 +24,14 @@ import java.util.Optional;
 @WebFilter(urlPatterns = "/*")
 public class AuthFilter implements Filter {
 
+    /**
+     * name of the signed remember-me cookie (see {@link eg.gov.iti.jets.utilty.SignedToken})
+     */
+    public static final String REMEMBER_ME_COOKIE = "remember";
+
     private static final List<String> PUBLIC_MACHES = Arrays.asList(
             "/login", "/index", "/home", "/products", "/cart", "/view-product", "/searchForProduct",
-            "/forgetPassword", "/error",
+            "/forgetPassword", "/resetPassword", "/error",
             "/about", "/registration", "/feedback", "/fonts",
             "/images", "/include", "/scripts", "/style");
 
@@ -44,8 +49,8 @@ public class AuthFilter implements Filter {
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         UserDto user = (UserDto) httpRequest.getSession().getAttribute("user");
         // read cookie from request
-        Optional<String> userCookie = ReadWriteCookei.readCookie("email", httpRequest);
-        // if request have an email cookie
+        Optional<String> userCookie = ReadWriteCookei.readCookie(REMEMBER_ME_COOKIE, httpRequest);
+        // if request have a remember-me cookie
         boolean haveCookie = userCookie.isPresent() && !userCookie.get().trim().isEmpty();
         //public and does't have cookie Or login
         if ((checkPublic(httpRequest) && !haveCookie) || user != null) {
@@ -58,7 +63,7 @@ public class AuthFilter implements Filter {
         }
         // not auth
         else {
-            goLogin(response);
+            goLogin(request, response);
         }
     }
 
@@ -78,25 +83,28 @@ public class AuthFilter implements Filter {
     }
 
     private void performUserCookie(String cookie, ServletRequest request, ServletResponse response,
-                                   FilterChain chain) throws IOException {
+                                   FilterChain chain) throws IOException, ServletException {
+        HttpServletRequest httpServletRequest = (HttpServletRequest) request;
+        UserDto user = null;
         try {
-            HttpServletRequest httpServletRequest = (HttpServletRequest) request;
             UserService userService = (UserService) httpServletRequest.getServletContext().getAttribute("userService");
-            UserDto user = userService.findByEmail(cookie);
-
-            if (user != null) {
-                httpServletRequest.getSession().setAttribute("user", user);
-                chain.doFilter(request, response);
-            } else {
-                goLogin(response);
-            }
+            // the cookie is a signed token; a forged, expired or outdated one gives null
+            user = userService.findByLoginToken(cookie);
         } catch (Exception e) {
             e.printStackTrace();
-            goLogin(response);
         }
+        if (user != null) {
+            httpServletRequest.getSession().setAttribute("user", user);
+        } else {
+            // drop the bad cookie and continue as a guest; the page is public, so
+            // redirecting to /login here would loop forever
+            ReadWriteCookei.writeCookie((HttpServletResponse) response, REMEMBER_ME_COOKIE, "", 0,
+                    httpServletRequest.getContextPath());
+        }
+        chain.doFilter(request, response);
     }
 
-    private void goLogin(ServletResponse response) throws IOException {
-        ((HttpServletResponse) response).sendRedirect("login");
+    private void goLogin(ServletRequest request, ServletResponse response) throws IOException {
+        ((HttpServletResponse) response).sendRedirect(((HttpServletRequest) request).getContextPath() + "/login");
     }
 }

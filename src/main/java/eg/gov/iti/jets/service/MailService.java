@@ -5,7 +5,13 @@ import eg.gov.iti.jets.model.dto.UserDto;
 
 public interface MailService {
 
-    boolean sendScratchCardMail(UserDto user, ScratchCard scratchCard);
+    /**
+     * @param baseUrl the application's base URL, e.g. {@code https://host/iti-store}
+     */
+    boolean sendScratchCardMail(UserDto user, ScratchCard scratchCard, String baseUrl);
 
-    boolean sendForgetPasswordMail(UserDto user, String randomPassword);
+    /**
+     * Sends a one-time link the user opens to choose a new password.
+     */
+    boolean sendPasswordResetMail(UserDto user, String resetLink);
 }

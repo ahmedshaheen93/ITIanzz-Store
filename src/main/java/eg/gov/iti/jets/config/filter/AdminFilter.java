@@ -10,7 +10,11 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 @WebFilter(urlPatterns = {"/scratchCardRequest", "/customers",
-        "/make-as-admin", "/newCategory", "/addProduct", "/update-product", "/userInfo"})
+        "/make-as-admin", "/newCategory", "/addProduct", "/update-product", "/userInfo",
+        "/store", "/deleteProduct", "/feedbacks",
+        // admin pages must not be reachable directly either
+        "/store.jsp", "/customers.jsp", "/feedbacks.jsp", "/add-product.jsp",
+        "/update-product.jsp", "/scratch-card-request.jsp"})
 public class AdminFilter implements Filter {
 
     @Override
@@ -21,7 +25,7 @@ public class AdminFilter implements Filter {
             filterChain.doFilter(request, response);
         } else {
             request.setAttribute("errorMessage", "you dont have authority to view this page , please login as admin");
-            ((HttpServletResponse) response).sendRedirect("login?authorize=false");
+            ((HttpServletResponse) response).sendRedirect(httpRequest.getContextPath() + "/login?authorize=false");
         }
     }
 

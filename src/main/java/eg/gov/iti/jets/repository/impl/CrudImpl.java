@@ -12,25 +12,27 @@ import javax.persistence.EntityManager;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * @author lts
  */
 public abstract class CrudImpl<T, R> implements Crud<T, R> {
 
-    private final EntityManager entityManager = ConnectionToDB.getInstance().getEntityManager();
-
     private final String typeName = getTypeName();
 
     @Override
     public List<T> findAll() {
-        return (List<T>) entityManager.createQuery("from " + typeName).getResultList();
+        return (List<T>) getEntityManager().createQuery("from " + typeName).getResultList();
     }
 
     @Override
     public T findById(R id) {
+        if (id == null) {
+            return null;
+        }
         try {
-            return (T) entityManager.find(Class.forName(typeName), id);
+            return (T) getEntityManager().find(Class.forName(typeName), id);
         } catch (ClassNotFoundException e) {
             e.printStackTrace();
         }
@@ -39,25 +41,28 @@ public abstract class CrudImpl<T, R> implements Crud<T, R> {
 
     @Override
     public T update(T t) {
-        entityManager.getTransaction().begin();
-        entityManager.merge(t);
-        entityManager.getTransaction().commit();
-        return t;
+        return inTransaction(() -> getEntityManager().merge(t));
     }
 
     @Override
     public T save(T t) {
-        entityManager.getTransaction().begin();
-        entityManager.persist(t);
-        entityManager.getTransaction().commit();
-        return t;
+        return inTransaction(() -> {
+            getEntityManager().persist(t);
+            return t;
+        });
     }
 
     @Override
     public void delete(T t) {
-        entityManager.getTransaction().begin();
-        entityManager.remove(t);
-        entityManager.getTransaction().commit();
+        inTransaction(() -> {
+            EntityManager entityManager = getEntityManager();
+            entityManager.remove(entityManager.contains(t) ? t : entityManager.merge(t));
+            return null;
+        });
+    }
+
+    protected <V> V inTransaction(Supplier<V> work) {
+        return ConnectionToDB.getInstance().inTransaction(work);
     }
 
     private String getTypeName() {
@@ -71,8 +76,11 @@ public abstract class CrudImpl<T, R> implements Crud<T, R> {
         return null;
     }
 
+    /**
+     * @return the EntityManager bound to the current request thread
+     */
     public EntityManager getEntityManager() {
-        return entityManager;
+        return ConnectionToDB.getInstance().getEntityManager();
     }
 
 }

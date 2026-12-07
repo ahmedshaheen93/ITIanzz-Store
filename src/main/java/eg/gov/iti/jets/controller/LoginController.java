@@ -3,6 +3,8 @@ package eg.gov.iti.jets.controller;
 import eg.gov.iti.jets.exception.UserNotFoundException;
 import eg.gov.iti.jets.model.dto.UserDto;
 import eg.gov.iti.jets.service.UserService;
+import eg.gov.iti.jets.config.filter.AuthFilter;
+import eg.gov.iti.jets.service.impl.UserServiceImpl;
 import eg.gov.iti.jets.utilty.ReadWriteCookei;
 
 import javax.servlet.ServletException;
@@ -25,7 +27,7 @@ public class LoginController extends HttpServlet {
             req.setAttribute("errorMessage", "You dont have authority to view this page , please login as admin");
         }
         if (mail != null) {
-            req.setAttribute("errorMessage", "An Email has been send Please Check your inbox");
+            req.setAttribute("errorMessage", "If this email is registered, a password reset link has been sent. Please check your inbox");
         }
         req.getRequestDispatcher("login.jsp").include(req, resp);
     }
@@ -39,9 +41,15 @@ public class LoginController extends HttpServlet {
             if (email != null && password != null) {
                 UserDto user = userService.login(email, password);
                 if (user != null) {
+                    // new session id on login prevents session fixation
+                    req.getSession();
+                    req.changeSessionId();
                     req.getSession().setAttribute("user", user);
-                    ReadWriteCookei.writeCookie(resp, "email", email, 60 * 60 * 60 * 24);
-                    req.getRequestDispatcher("index.jsp").forward(req, resp);
+                    String token = userService.createLoginToken(email);
+                    ReadWriteCookei.writeCookie(resp, AuthFilter.REMEMBER_ME_COOKIE, token,
+                            UserServiceImpl.LOGIN_TOKEN_SECONDS, req.getContextPath());
+                    resp.sendRedirect(req.getContextPath() + "/home");
+                    return;
                 }
             }
             req.setAttribute("errorMessage", "enter a vaild data");

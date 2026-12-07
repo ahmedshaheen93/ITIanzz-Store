@@ -30,8 +30,18 @@ public class ReadWriteCookei {
     public static void writeCookie(HttpServletResponse response,
                                    String key, String value, int maxAge) throws IOException {
 
+        writeCookie(response, key, value, maxAge, "/");
+    }
+
+    /**
+     * Writes an HttpOnly cookie (not readable from JavaScript) on the given path.
+     */
+    public static void writeCookie(HttpServletResponse response,
+                                   String key, String value, int maxAge, String path) throws IOException {
         Cookie cookie = new Cookie(key, value);
         cookie.setMaxAge(maxAge);
+        cookie.setHttpOnly(true);
+        cookie.setPath(path == null || path.isEmpty() ? "/" : path);
         response.addCookie(cookie);
     }
 }

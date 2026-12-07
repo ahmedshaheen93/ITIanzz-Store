@@ -33,7 +33,12 @@ public class ContextListener implements ServletContextListener {
         context.setAttribute("mailService", MailServiceImpl.getInstance());
         Store storeInfo = StoreServiceImpl.getInstance().getStoreInfo();
         context.setAttribute("storeInstance", storeInfo);
-        UserServiceImpl.getInstance().checkAdminExistence();
+        try {
+            UserServiceImpl.getInstance().checkAdminExistence();
+        } finally {
+            // startup ran outside a request, so EntityManagerFilter will not close it
+            ConnectionToDB.closeCurrentEntityManager();
+        }
     }
 
     @Override

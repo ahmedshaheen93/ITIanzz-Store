@@ -119,10 +119,29 @@
         </dependency>
 
         <!-- Oracle Database JDBC Drivers -->
+        <!-- production connection pool: validates connections, so a DB restart does not leave dead ones -->
+        <dependency>
+            <groupId>org.hibernate</groupId>
+            <artifactId>hibernate-hikaricp</artifactId>
+            <version>${hibernate.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.zaxxer</groupId>
+                    <artifactId>HikariCP</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>4.0.3</version>
+        </dependency>
+
         <dependency>
             <groupId>com.oracle.database.jdbc</groupId>
-            <artifactId>ojdbc6</artifactId>
-            <version>11.2.0.4</version>
+            <!-- ojdbc8 supports Oracle 12c-23ai; ojdbc6 (11.2) can fail with ORA-28040 on newer servers -->
+            <artifactId>ojdbc8</artifactId>
+            <version>21.9.0.0</version>
         </dependency>
 
         <dependency>

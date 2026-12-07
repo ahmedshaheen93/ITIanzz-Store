@@ -30,6 +30,7 @@
 
 - [Overview](#overview)
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Tech Stack](#tech-stack)
 - [Architecture](#architecture)
 - [Domain Model](#domain-model)
@@ -88,8 +89,49 @@ libraries) render views, and a service/repository layer talks to the database th
 | Feedbacks | Read messages sent from the feedback form. |
 | Store settings | Store name, logo, contact info, social links and home-page slider text are loaded from the `STORE` table. |
 
-> On first start-up, if no admin exists, a default admin is created:
-> **email** `admin@store.com` / **password** `admin`. Change it after your first login.
+> On first start-up, if no admin exists, a default admin `admin@store.com` is created. Its password is
+> taken from `ITI_STORE_ADMIN_PASSWORD`; if that is not set, a random password is generated and written
+> to the server log. Change it after your first login.
+
+---
+
+## Screenshots
+
+### Storefront
+
+<p align="center">
+  <img src="docs/screenshots/home.jpg" alt="Home page" width="49%"/>
+  <img src="docs/screenshots/home-featured.jpg" alt="Featured product categories" width="49%"/>
+</p>
+<p align="center"><em>Home page slider and featured categories</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/products.jpg" alt="Product catalog" width="49%"/>
+  <img src="docs/screenshots/view-product.jpg" alt="Product details" width="49%"/>
+</p>
+<p align="center"><em>Catalog with filters (category, price, keyword) and the product details page</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/cart.jpg" alt="Shopping cart" width="49%"/>
+  <img src="docs/screenshots/view-profile.jpg" alt="User profile" width="49%"/>
+</p>
+<p align="center"><em>Shopping cart and the user profile with balance and orders</em></p>
+
+### Authentication
+
+<p align="center">
+  <img src="docs/screenshots/login.jpg" alt="Login" width="49%"/>
+  <img src="docs/screenshots/registration.jpg" alt="Registration" width="49%"/>
+</p>
+<p align="center"><em>Login and registration</em></p>
+
+### Admin
+
+<p align="center">
+  <img src="docs/screenshots/add-product.jpg" alt="Add product" width="49%"/>
+  <img src="docs/screenshots/update-product.jpg" alt="Update product" width="49%"/>
+</p>
+<p align="center"><em>Adding and updating products</em></p>
 
 ---
 
@@ -102,7 +144,7 @@ libraries) render views, and a service/repository layer talks to the database th
 | Persistence | JPA 2.2 with Hibernate 5.4 |
 | Database | Oracle Database XE (`ojdbc6`); MySQL connector also on the classpath |
 | Security | BCrypt password hashing (`spring-security-crypto`), session + cookie auth, role-based filters |
-| Mail | JavaMail over SMTP (Yahoo) |
+| Mail | JavaMail over any SMTP server (Mailpit in Docker) |
 | JSON | Gson (AJAX endpoints) |
 | Front end | Bootstrap 4.4, jQuery / jQuery UI, Font Awesome, vanilla JS |
 | Build & deploy | Maven (WAR), `tomcat7-maven-plugin` for deployment to Tomcat |
@@ -239,6 +281,23 @@ sequenceDiagram
 
 ## Getting Started
 
+### Quick start with Docker
+
+Runs Tomcat 9 and Oracle XE 21 with no local setup:
+
+```bash
+cp .env.example .env      # set ORACLE_PASSWORD, DB_PASSWORD and ITI_STORE_SECRET
+docker compose up --build
+```
+
+Open http://localhost:8080/iti-store. The first start takes a few minutes while Oracle initialises.
+Tables are created automatically (`DDL_AUTO=update`). Log in as `admin@store.com` with
+`ITI_STORE_ADMIN_PASSWORD`, or with the generated password printed in the app log.
+Emails sent by the app (password reset links, scratch cards) are caught by the bundled
+[Mailpit](https://mailpit.axllent.org) and shown at http://localhost:8025; none reach real inboxes.
+To deliver real mail, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`
+in `.env` (see `.env.example`) and run `docker compose up -d app`.
+
 ### Prerequisites
 
 - JDK 11+
@@ -267,11 +326,22 @@ The app reads and writes files under your home directory:
 
 ```bash
 mkdir -p ~/iti-store/images                         # uploaded product & profile images
-printf '%s' 'your-smtp-app-password' > ~/iti-store/credential   # SMTP password for emails
 ```
 
-Emails (forgot password, scratch cards) are sent through `smtp.mail.yahoo.com:587`.
-To use another account or provider, edit `MailServiceImpl`.
+Emails (password reset, scratch cards) go through the SMTP server set in these environment
+variables (or JVM system properties of the same name):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ITI_STORE_SMTP_HOST` | – | SMTP server, e.g. `smtp.gmail.com` |
+| `ITI_STORE_SMTP_PORT` | `587` | `465` switches to implicit TLS |
+| `ITI_STORE_SMTP_USER` | – | Login; leave empty for servers without authentication (e.g. Mailpit) |
+| `ITI_STORE_SMTP_PASSWORD` | – | Password or app password |
+| `ITI_STORE_SMTP_STARTTLS` | `true` | Use STARTTLS when the server offers it |
+| `ITI_STORE_MAIL_FROM` | the SMTP user | Sender address |
+
+If `ITI_STORE_SMTP_HOST` is not set, the original setup is used: `smtp.mail.yahoo.com:587` with the
+password read from `~/iti-store/credential`.
 
 ### 3. Build
 

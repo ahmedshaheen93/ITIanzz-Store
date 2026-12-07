@@ -9,6 +9,7 @@ import eg.gov.iti.jets.model.dto.ReviewDto;
 import eg.gov.iti.jets.service.ProductService;
 import eg.gov.iti.jets.service.impl.ProductServiceImpl;
 
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -49,7 +50,8 @@ public class ProductMapper {
             ReviewDto reviewDto = ReviewMapper.mapToReviewDto(review);
             reviewDtos.add(reviewDto);
         }
-        reviewDtos.sort((reviewDto1, reviewDto2) -> Math.max(reviewDto1.getReviewStars(), reviewDto2.getReviewStars()));
+        // highest rated first
+        reviewDtos.sort(Comparator.comparingInt(ReviewDto::getReviewStars).reversed());
 
         productDto.getReviews().addAll(reviewDtos);
 

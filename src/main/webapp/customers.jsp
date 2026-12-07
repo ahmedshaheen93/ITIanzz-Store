@@ -1,3 +1,4 @@
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
@@ -31,24 +32,24 @@
 
                                     <h2 class="lead"><b><c:if test="${user.role == Role.ADMIN_ROLE}">
                                         <i class="fas fa-star"></i>
-                                    </c:if> ${user.firstName} ${user.lastName}</b></h2>
+                                    </c:if> ${fn:escapeXml(user.firstName)} ${fn:escapeXml(user.lastName)}</b></h2>
 
                                 </div>
                                 <div class="card-body pt-0">
                                     <div class="row">
                                         <div class="col-7">
-                                            <p class="text-muted text-sm"><b>Mail:</b> ${user.email}</p>
+                                            <p class="text-muted text-sm"><b>Mail:</b> ${fn:escapeXml(user.email)}</p>
                                             <ul class="ml-4 mb-0 fa-ul text-muted">
                                                 <li class="small"><span class="fa-li"><i
                                                         class="fas fa-lg fa-building"></i></span>
-                                                    <b>Address:</b> ${user.address.street} ,
-                                                        ${user.address.city}
-                                                        ${user.address.state}
-                                                    , ${user.address.zipCode}, ${user.address.country}
+                                                    <b>Address:</b> ${fn:escapeXml(user.address.street)} ,
+                                                        ${fn:escapeXml(user.address.city)}
+                                                        ${fn:escapeXml(user.address.state)}
+                                                    , ${fn:escapeXml(user.address.zipCode)}, ${fn:escapeXml(user.address.country)}
                                                 </li>
                                                 <li class="small" type="tel"><span class="fa-li"><i
                                                         class="fas fa-lg fa-phone"></i></span>
-                                                    <b>Phone:</b> ${user.phone}
+                                                    <b>Phone:</b> ${fn:escapeXml(user.phone)}
                                                 </li>
                                             </ul>
                                         </div>
@@ -69,16 +70,22 @@
                                                           bg-dark</c:if>">
                                     <div class=" text-right">
                                         <c:if test="${user.role != Role.ADMIN_ROLE}">
-                                            <a class="btn btn-sm btn-dark text-white"
-                                               href="make-as-admin?id=${user.userId}&admin=true">
-                                                <i class="fas fa-star"></i> Set Admin
-                                            </a>
+                                            <form method="post" action="make-as-admin" class="d-inline">
+                                                <input type="hidden" name="id" value="${user.userId}">
+                                                <input type="hidden" name="admin" value="true">
+                                                <button type="submit" class="btn btn-sm btn-dark text-white">
+                                                    <i class="fas fa-star"></i> Set Admin
+                                                </button>
+                                            </form>
                                         </c:if>
                                         <c:if test="${user.role == Role.ADMIN_ROLE}">
-                                            <a class="btn btn-sm btn-dark text-white"
-                                               href="make-as-admin?id=${user.userId}&admin=false">
-                                                <i class="fas fa-user"></i> Set Customer
-                                            </a>
+                                            <form method="post" action="make-as-admin" class="d-inline">
+                                                <input type="hidden" name="id" value="${user.userId}">
+                                                <input type="hidden" name="admin" value="false">
+                                                <button type="submit" class="btn btn-sm btn-dark text-white">
+                                                    <i class="fas fa-user"></i> Set Customer
+                                                </button>
+                                            </form>
                                         </c:if>
                                         <a id="${user.userId}"
                                            class="btn btn-sm btn-primary text-white view-profile <c:if test="${user.role == Role.ADMIN_ROLE}">

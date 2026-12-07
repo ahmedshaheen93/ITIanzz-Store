@@ -8,7 +8,9 @@ import java.time.LocalDateTime;
 @NamedQueries({@NamedQuery(name = "ScratchCardRequest.getApprovedRequests"
         , query = "SELECT  scr from ScratchCardRequest scr where scr.approved =:approved"),
         @NamedQuery(name = "ScratchCardRequest.getApprovedRequestsByUser"
-                , query = "SELECT  scr from ScratchCardRequest scr where  scr.user =:user AND scr.approved =:approved")})
+                , query = "SELECT  scr from ScratchCardRequest scr where  scr.user =:user AND scr.approved =:approved"),
+        @NamedQuery(name = "ScratchCardRequest.findByScratchCard"
+                , query = "SELECT  scr from ScratchCardRequest scr where scr.scratchCard =:scratchCard")})
 
 public class ScratchCardRequest {
     @Id
