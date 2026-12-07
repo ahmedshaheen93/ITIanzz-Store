@@ -1,5 +1,7 @@
 package eg.gov.iti.jets.tlds;
 
+import eg.gov.iti.jets.utilty.HtmlEscape;
+
 import eg.gov.iti.jets.model.Role;
 import eg.gov.iti.jets.model.dto.ProductDto;
 import eg.gov.iti.jets.model.dto.UserDto;
@@ -49,14 +51,14 @@ public class ProductTLD extends SimpleTagSupport {
             out.println("<div class=\"card-header\">");
             out.println("<div class=\"d-flex justify-content-between\">");
 
-            out.println("<div> <h6> " + product.getProductName() + " </h6> </div>");
-            out.println("<div> <p class=\"card-text\"><small class=\"text-muted\"> " + product.getPrice() + "$ </small></p> </div>");
+            out.println("<div> <h6> " + HtmlEscape.escape(product.getProductName()) + " </h6> </div>");
+            out.println("<div> <p class=\"card-text\"><small class=\"text-muted\"> " + HtmlEscape.escape(product.getPrice()) + "$ </small></p> </div>");
 
             out.println("</div>");
             out.println("</div>");
 
             out.println("<div class=\"featured-container text-center\">");
-            out.println("<img src=\"" + product.getPrimaryImage() + "\" class=\"img-fluid\" alt=\"product\" style=\"height: 15rem;\" />");
+            out.println("<img src=\"" + HtmlEscape.escape(product.getPrimaryImage()) + "\" class=\"img-fluid\" alt=\"product\" style=\"height: 15rem;\" />");
             out.println("<span class=\"featured-search-icon\" >");
             out.println("<i class=\"fas fa-search view-product \"></i>");
             out.println("</span>");

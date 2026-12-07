@@ -1,3 +1,4 @@
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
@@ -45,8 +46,8 @@
                                     <c:if test="${!empty requestScope.approvedRequests}">
                                         <c:forEach items="${requestScope.approvedRequests}" var="scratchCardRequest">
                                             <tr>
-                                                <td>${scratchCardRequest.user.firstName}
-                                                    ${scratchCardRequest.user.lastName}
+                                                <td>${fn:escapeXml(scratchCardRequest.user.firstName)}
+                                                    ${fn:escapeXml(scratchCardRequest.user.lastName)}
                                                 </td>
                                                 <td>${scratchCardRequest.amount}</td>
                                                 <td>${scratchCardRequest.requestDateAndTime.toLocalDate()}</td>

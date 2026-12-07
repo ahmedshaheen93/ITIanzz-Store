@@ -6,6 +6,7 @@ import eg.gov.iti.jets.model.dto.UserDto;
 import eg.gov.iti.jets.service.MailService;
 import eg.gov.iti.jets.service.ScratchCardRequestService;
 import eg.gov.iti.jets.service.ScratchCardService;
+import eg.gov.iti.jets.utilty.AppUrl;
 import eg.gov.iti.jets.utilty.UserMapper;
 
 import javax.servlet.ServletException;
@@ -40,7 +41,13 @@ public class ScratchCardRequestController extends HttpServlet {
         if (requestId != null && operation != null) {
             ScratchCardRequestService scratchCardRequestService =
                     (ScratchCardRequestService) req.getServletContext().getAttribute("scratchCardRequestService");
-            Long id = Long.parseLong(requestId);
+            Long id;
+            try {
+                id = Long.parseLong(requestId);
+            } catch (NumberFormatException e) {
+                resp.setStatus(460);
+                return;
+            }
 
             MailService mailService = (MailService) req.getServletContext().getAttribute("mailService");
             ScratchCardService scratchCardService =
@@ -50,16 +57,21 @@ public class ScratchCardRequestController extends HttpServlet {
             if (scratchCardRequest != null) {
                 switch (operation) {
                     case "approve":
+                        if (scratchCardRequest.isApproved()) {
+                            // never issue a second card for the same request
+                            break;
+                        }
                         scratchCardRequest = createRequest(scratchCardRequest, scratchCardService);
                         scratchCardRequest = scratchCardRequestService.updateScratchCardRequest(scratchCardRequest);
                         UserDto userDto = UserMapper.mapUser(scratchCardRequest.getUser());
-                        done = mailService.sendScratchCardMail(userDto, scratchCardRequest.getScratchCard());
+                        done = mailService.sendScratchCardMail(userDto, scratchCardRequest.getScratchCard(), AppUrl.base(req));
                         break;
                     case "delete":
                         done = scratchCardRequestService.deleteScratchCardRequest(scratchCardRequest);
                         break;
                 }
-                resp.getWriter().write("{'done':" + done + "}");
+                resp.setContentType("application/json");
+                resp.getWriter().write("{\"done\":" + done + "}");
             }
 
         }

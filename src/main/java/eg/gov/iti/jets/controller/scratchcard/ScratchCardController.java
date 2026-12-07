@@ -1,13 +1,10 @@
 package eg.gov.iti.jets.controller.scratchcard;
 
-import eg.gov.iti.jets.exception.UserBalanceViolation;
-import eg.gov.iti.jets.model.ScratchCard;
 import eg.gov.iti.jets.model.User;
 import eg.gov.iti.jets.model.dto.UserDto;
 import eg.gov.iti.jets.service.ScratchCardRequestService;
 import eg.gov.iti.jets.service.ScratchCardService;
 import eg.gov.iti.jets.service.UserService;
-import eg.gov.iti.jets.utilty.UserMapper;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -25,28 +22,23 @@ public class ScratchCardController extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String number = req.getParameter("number");
         UserDto userDto = (UserDto) req.getSession().getAttribute("user");
-        if (number != null) {
+        if (number != null && userDto != null) {
             ScratchCardService scratchCardService = (ScratchCardService) req.getServletContext().getAttribute("scratchCardService");
-            UserService userService = (UserService) req.getServletContext().getAttribute("userService");
-            // validate
-            ScratchCard card = scratchCardService.checkScratchCardWithNumber(number);
-            if (card != null) {
-                // update
-                try {
-
-                    Double userBalance = userService.addUserBalance(userDto, card.getCardAmount());
-                    card.setValid(false);
-                    scratchCardService.updateScratchCard(card);
-                    //balance updated
-                    userDto.setBalance(userBalance);
+            // validate, credit and invalidate in one transaction; only the user who
+            // requested the card can redeem it
+            Double userBalance = scratchCardService.redeem(number.trim(), userDto.getUserId());
+            if (userBalance != null) {
+                //balance updated
+                userDto.setBalance(userBalance);
 //                    req.getRequestDispatcher("/view-profile").forward(req, resp);
-                    resp.sendRedirect("view-profile");
-                } catch (UserBalanceViolation userBalanceViolation) {
-                    userBalanceViolation.printStackTrace();
-                }
+                resp.sendRedirect("view-profile");
             } else {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 resp.getWriter().write("not vaild card number");
             }
+        } else {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            resp.getWriter().write("not vaild card number");
         }
     }
 
@@ -62,14 +54,32 @@ public class ScratchCardController extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String balance = req.getParameter("amount");
         UserDto userDto = (UserDto) req.getSession().getAttribute("user");
-        if (balance != null && userDto != null) {
+        Double amount = parseAmount(balance);
+        if (amount != null && userDto != null) {
             ScratchCardRequestService scratchCardRequestService = (ScratchCardRequestService) req.getServletContext().getAttribute("scratchCardRequestService");
-            User user = UserMapper.mapUser(userDto);
-            Boolean requestBalance = scratchCardRequestService.requestBalance(user, Double.parseDouble(balance.trim()));
+            UserService userService = (UserService) req.getServletContext().getAttribute("userService");
+            User user = userService.findById(userDto.getUserId());
+            Boolean requestBalance = scratchCardRequestService.requestBalance(user, amount);
             resp.getWriter().write("{\"requestBalance\":" + requestBalance + "}");
         } else {
+            resp.setStatus(460);
             resp.getWriter().write("{\"error\":" + true + "}");
         }
 
+    }
+
+    /**
+     * @return the amount if it is a positive finite number, otherwise null
+     */
+    private Double parseAmount(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            double amount = Double.parseDouble(value.trim());
+            return (Double.isFinite(amount) && amount > 0) ? amount : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

@@ -1,3 +1,4 @@
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <html>
 
@@ -94,13 +95,13 @@
                                        value="${requestScope.product.productId}">
                                 <input id="productName" name="productName" placeholder="Product Name"
                                        class="form-control" type="text" required
-                                       value="${requestScope.product.productName}"/>
+                                       value="${fn:escapeXml(requestScope.product.productName)}"/>
                             </div>
                             <div class="form-group col-md-6">
                                 <label for="manufacturingName">Product Manufacture</label>
                                 <input id="manufacturingName" name="manufacturingName"
                                        placeholder="Product Manufacture" class="form-control" type="text" required
-                                       value="${requestScope.product.manufacturingName}"/>
+                                       value="${fn:escapeXml(requestScope.product.manufacturingName)}"/>
                             </div>
                         </div>
 
@@ -128,7 +129,7 @@
                                 <select id="categories" name="categories" class="form-control">
                                     <c:if test="${!empty requestScope.allCategories}">
                                         <c:forEach items="${requestScope.allCategories}" var="cat">
-                                            <option value="${cat.categoryId}">${cat.categoryName}</option>
+                                            <option value="${cat.categoryId}">${fn:escapeXml(cat.categoryName)}</option>
                                         </c:forEach>
                                     </c:if>
                                 </select>
@@ -159,7 +160,7 @@
                                 <label for="description">Description</label>
                                 <textarea class="form-control" cols="50" rows="5"
                                           name="description"
-                                          id="description">${requestScope.product.description}</textarea>
+                                          id="description">${fn:escapeXml(requestScope.product.description)}</textarea>
                             </div>
                         </div>
 

@@ -80,15 +80,15 @@ $(document).ready(function () {
             // product.primaryImage.imagePath
             var proDiv = "<div class=\"mx-auto col-md-6 col-lg-4\">\n" +
                 "                            <div class=\"featured-container p-5\">\n" +
-                "                                <img src=\"" + product.primaryImage + "\" class=\"img-fluid\" alt=\"product\" />\n" +
+                "                                <img src=\"" + escapeHtml(product.primaryImage) + "\" class=\"img-fluid\" alt=\"product\" />\n" +
                 "                                <span class=\"featured-search-icon\" >\n" +
                 "                                     <i class=\"fas fa-search view-product\"></i>\n" +
                 "                                 </span>\n" +
                 "                                    <a href=\"#\" class=\"featured-store-link text-captilaze addToCart \" id=\"" + product.productId + "\">add to cart</a>\n" +
                 "                            </div>\n" +
-                "                            <h6 class=\"text-capitalize text-center my-2\">" + product.productName + "</h6>\n" +
+                "                            <h6 class=\"text-capitalize text-center my-2\">" + escapeHtml(product.productName) + "</h6>\n" +
                 "                            <h6 class=\"text-center\">\n" +
-                "                                <span>$ " + product.price + "</span>\n" +
+                "                                <span>$ " + escapeHtml(product.price) + "</span>\n" +
                 "                            </h6>\n";
             if (userRole == 'ADMIN_ROLE') {
                 proDiv += `<button id="${product.productId}" class="btn btn-primary updateProduct xxx" type="button">Update Product</button>
@@ -112,7 +112,11 @@ $(document).ready(function () {
 
         $(".deleteProduct").on('click', function (event) {
             var productId = event.target.id;
-            window.location.href = "deleteProduct?id=" + productId;
+            // deleting changes data, so it must be a POST (a GET link is open to CSRF)
+            var form = $('<form method="post" action="deleteProduct"></form>');
+            form.append($('<input type="hidden" name="id">').val(productId));
+            $('body').append(form);
+            form.submit();
         });
     }
 
@@ -125,3 +129,9 @@ $(document).ready(function () {
 
 });
 
+
+
+// product data is inserted as HTML, so escape it to prevent script injection
+function escapeHtml(value) {
+    return $('<div>').text(value == null ? '' : String(value)).html().replace(/"/g, '&quot;');
+}

@@ -1,7 +1,11 @@
 package eg.gov.iti.jets.controller.user;
 
 
-import eg.gov.iti.jets.exception.NoUpdatesException;
+import eg.gov.iti.jets.config.filter.AuthFilter;
+import eg.gov.iti.jets.exception.UserNotFoundException;
+import eg.gov.iti.jets.service.impl.UserServiceImpl;
+import eg.gov.iti.jets.utilty.PasswordPolicy;
+import eg.gov.iti.jets.utilty.ReadWriteCookei;
 import eg.gov.iti.jets.model.Address;
 import eg.gov.iti.jets.model.Image;
 import eg.gov.iti.jets.model.dto.UserDto;
@@ -18,6 +22,7 @@ import javax.servlet.http.Part;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Set;
 
 @MultipartConfig(maxFileSize = 1024 * 1024 * 4)
@@ -46,7 +51,6 @@ public class UpdateProfileController extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String phone = req.getParameter("phone");
-        String email = req.getParameter("email");
         String password = req.getParameter("password");
         String birthDate = req.getParameter("birthDate");
         String firstName = req.getParameter("firstName");
@@ -68,46 +72,53 @@ public class UpdateProfileController extends HttpServlet {
         address.setState(state);
         address.setStreet(street);
 
-        UserDto temp = new UserDto();
         UserDto user = (UserDto) req.getSession().getAttribute("user");
+        if (user == null) {
+            resp.sendRedirect(req.getContextPath() + "/login");
+            return;
+        }
+        // email is the login identity (EMAIL column is not updatable), so it is not
+        // taken from the form; balance, role and orders are never taken from the form
+        UserDto changes = new UserDto();
+        changes.setFirstName(firstName);
+        changes.setLastName(lastName);
+        changes.setPhone(phone);
+        changes.setAddress(address);
+        try {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+            changes.setBirthDate(LocalDate.parse(birthDate, formatter).toString());
+        } catch (NullPointerException | DateTimeParseException e) {
+            resp.sendRedirect("error.jsp");
+            return;
+        }
+        if (password != null && !password.isBlank() && !PasswordPolicy.isValid(password)) {
+            resp.sendRedirect("error.jsp");
+            return;
+        }
 
-        temp.setFirstName(firstName);
-        temp.setLastName(lastName);
-        temp.setPhone(phone);
-        temp.setEmail(email);
-        temp.setAddress(address);
-
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        temp.setBirthDate(LocalDate.parse(birthDate, formatter).toString());
-
-        Image image = null;
-        if (!userImage.getSubmittedFileName().isBlank()) {
+        Long imageId = null;
+        if (userImage != null && userImage.getSubmittedFileName() != null
+                && !userImage.getSubmittedFileName().isBlank()) {
             ImageService imageService = (ImageService) getServletContext().getAttribute("imageService");
             String userHomeDir = System.getProperty("user.home") + "/iti-store/images";
             Set<Image> images = imageService.saveImage(userHomeDir, req.getParts());
-            image = images.stream().findFirst().get();
-            temp.setUserImage("/iti-store/images/?imageId=" + image.getImageId());
-        } else {
-            temp.setUserImage(user.getUserImage());
+            imageId = images.stream().findFirst().map(Image::getImageId).orElse(null);
         }
 
-        if (user.equals(temp)) {
-            try {
-                throw new NoUpdatesException();
-            } catch (NoUpdatesException e) {
-                resp.sendRedirect("error.jsp");
-                return;
+        try {
+            // blank password keeps the current one
+            UserDto updated = userService.updateProfile(user.getUserId(), changes, imageId, password);
+            req.getSession().setAttribute("user", updated);
+            if (password != null && !password.isBlank()) {
+                // the password hash changed, so the old remember-me cookie is now invalid
+                ReadWriteCookei.writeCookie(resp, AuthFilter.REMEMBER_ME_COOKIE,
+                        userService.createLoginToken(updated.getEmail()),
+                        UserServiceImpl.LOGIN_TOKEN_SECONDS, req.getContextPath());
             }
-        } else {
-            user.setFirstName(firstName);
-            user.setPhone(phone);
-            user.setLastName(lastName);
-            user.setEmail(email);
-            user.setAddress(address);
-            if (image != null) {
-                user.setUserImage("/iti-store/images?imageId=" + image.getImageId());
-            }
-            userService.update(user, password);
+        } catch (UserNotFoundException e) {
+            e.printStackTrace();
+            resp.sendRedirect("error.jsp");
+            return;
         }
 //        } catch (UserNotFoundException e) {
 //            e.printStackTrace();

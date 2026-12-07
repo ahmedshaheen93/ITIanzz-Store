@@ -1,3 +1,4 @@
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <html>
@@ -32,7 +33,7 @@
                     <div class="form-group col-md-6">
                         <label for="productName">Product Name</label>
                         <input id="productName" name="productName" placeholder="Product Name" class="form-control"
-                               type="text" required value="${requestScope.product.productName}"/>
+                               type="text" required value="${fn:escapeXml(requestScope.product.productName)}"/>
                     </div>
                     <div class="form-group col-md-6">
                         <label for="manufacturingName">Product Manufacture</label>
@@ -62,7 +63,7 @@
                         <select id="categories" name="categories" class="form-control">
                             <c:if test="${!empty requestScope.allCategories}">
                                 <c:forEach items="${requestScope.allCategories}" var="cat">
-                                    <option value="${cat.categoryId}">${cat.categoryName}</option>
+                                    <option value="${cat.categoryId}">${fn:escapeXml(cat.categoryName)}</option>
                                 </c:forEach>
                             </c:if>
                         </select>

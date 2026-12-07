@@ -74,6 +74,10 @@ public class ProductServiceImpl implements ProductService {
             logger.info(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
             logger.info(productDto.getProductId() + "");
             Product byId = productRepository.findById(productDto.getProductId());
+            if (byId == null || byId.isDeleted()) {
+                // stale cart entry (unknown or deleted product): skip it
+                continue;
+            }
             ProductDto mapedProductDto = ProductMapper.mapToProductDto(byId);
             mapedProductDto.setQuantity(productDto.getQuantity());
             logger.info("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<BID>>>>>>>>>>>>>>>>>>>>>>>>>>>>" + byId);

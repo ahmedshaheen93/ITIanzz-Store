@@ -1,3 +1,4 @@
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="en">
@@ -37,10 +38,10 @@
                         <tbody>
                             <c:forEach items="${applicationScope.feedbackService.getAllFeedbacks()}" var="feedback">
                                 <tr>
-                                    <td>${feedback.senderName}</td>
-                                    <td>${feedback.senderEmail}</td>
-                                    <td>${feedback.subject}</td>
-                                    <td>${feedback.message}</td>
+                                    <td>${fn:escapeXml(feedback.senderName)}</td>
+                                    <td>${fn:escapeXml(feedback.senderEmail)}</td>
+                                    <td>${fn:escapeXml(feedback.subject)}</td>
+                                    <td>${fn:escapeXml(feedback.message)}</td>
                                 </tr>
                             </c:forEach>
                         </tbody>

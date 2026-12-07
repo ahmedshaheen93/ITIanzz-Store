@@ -43,26 +43,37 @@ public class ReviewController extends HttpServlet {
         String productId = req.getParameter("productId");
 //        ProductService productService = (ProductService) getServletContext().getAttribute("productService");
 //        ReviewService reviewService = (ReviewService) getServletContext().getAttribute("reviewService");
-        Product product = productService.findById(Long.parseLong(productId));
         UserDto userDto = ((UserDto) req.getSession().getAttribute("user"));
         String reviewMessage = req.getParameter("reviewMessage");
         String reviewStars = req.getParameter("reviewStars");
-        if (userDto != null) {
-            UserService userService = (UserService) getServletContext().getAttribute("userService");
-            User user = userService.findById(userDto.getUserId());
+        if (userDto == null) {
+            resp.sendRedirect(req.getContextPath() + "/login");
+            return;
+        }
+        Product product;
+        int stars;
+        try {
+            product = productService.findById(Long.parseLong(productId));
+            stars = Integer.parseInt(reviewStars);
+        } catch (NumberFormatException e) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+        if (product == null || product.isDeleted() || stars < 1 || stars > 5
+                || reviewMessage == null || reviewMessage.isBlank()) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+        UserService userService = (UserService) getServletContext().getAttribute("userService");
+        User user = userService.findById(userDto.getUserId());
 
-            Review review = new Review(user, product, reviewMessage, LocalDateTime.now(), Integer.parseInt(reviewStars));
-            product.addReview(review);
-            review = reviewService.createReview(review);
-            if (review.getReviewId() > 0) {
-                resp.setStatus(201);
-                resp.sendRedirect("/iti-store/view-product?id=" + productId);
-
-            } else {
-                resp.setStatus(403);
-            }
+        Review review = new Review(user, product, reviewMessage, LocalDateTime.now(), stars);
+        product.addReview(review);
+        review = reviewService.createReview(review);
+        if (review.getReviewId() != null && review.getReviewId() > 0) {
+            resp.sendRedirect(req.getContextPath() + "/view-product?id=" + product.getProductId());
         } else {
-            resp.sendRedirect("/iti-store/login");
+            resp.setStatus(403);
         }
 
     }

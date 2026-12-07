@@ -45,7 +45,8 @@ public class StoreRepositoryImpl extends CrudImpl<Store, Long> implements StoreR
             save(createNewStore());
         }
         updatedStore.setStoreId(findAll().get(0).getStoreId());
-        save(updatedStore);
+        // merge, not persist: the store object may be detached from this request's EntityManager
+        update(updatedStore);
     }
 
     private Store createNewStore() {

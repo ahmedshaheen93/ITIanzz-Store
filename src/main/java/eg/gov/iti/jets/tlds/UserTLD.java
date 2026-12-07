@@ -1,5 +1,7 @@
 package eg.gov.iti.jets.tlds;
 
+import eg.gov.iti.jets.utilty.HtmlEscape;
+
 import eg.gov.iti.jets.model.Role;
 import eg.gov.iti.jets.model.User;
 
@@ -25,8 +27,8 @@ public class UserTLD extends SimpleTagSupport {
                     + ((user.getUserImage() != null) ? "/iti-store/images?imageId=" + user.getUserImage().getImageId() : "images/user/avatar.jpg") + "'\n" +
                     "     alt=\"user\"></td>\n" +
                     "    <td>\n" +
-                    "      <h6 class=\"mb-1\">" + user.getFirstName() + " " + user.getLastName() + "</h6>\n" +
-                    "       <p class=\"m-0\" style='font-size: 15px'>" + user.getPhone() + "</p>\n" +
+                    "      <h6 class=\"mb-1\">" + HtmlEscape.escape(user.getFirstName()) + " " + HtmlEscape.escape(user.getLastName()) + "</h6>\n" +
+                    "       <p class=\"m-0\" style='font-size: 15px'>" + HtmlEscape.escape(user.getPhone()) + "</p>\n" +
                     "      </td>\n" +
                     "     <td style='tab-size=16;'>\n" +
                     "         <a href=view-profile?id=" + user.getUserId() +

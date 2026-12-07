@@ -27,21 +27,21 @@ public class RegistrationController extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
 
-        String firstName = req.getParameter("firstname");
-        String lastName = req.getParameter("lastname");
-        String email = req.getParameter("email");
+        String firstName = trimmed(req, "firstname");
+        String lastName = trimmed(req, "lastname");
+        String email = trimmed(req, "email");
         String password = req.getParameter("password");
-        String phone = req.getParameter("phone");
-        String birthDate = req.getParameter("birthdate");
+        String phone = trimmed(req, "phone");
+        String birthDate = trimmed(req, "birthdate");
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         LocalDate bDate = LocalDate.parse(birthDate, formatter);
 
-        String country = req.getParameter("country");
-        String state = req.getParameter("state");
-        String city = req.getParameter("city");
-        String street = req.getParameter("street");
-        String zipCode = req.getParameter("zipcode");
+        String country = trimmed(req, "country");
+        String state = trimmed(req, "state");
+        String city = trimmed(req, "city");
+        String street = trimmed(req, "street");
+        String zipCode = trimmed(req, "zipcode");
         Address address = new Address(country, state, city, street, zipCode);
 //        String firstName, String lastName,
 //                String phone, String email, Role role,
@@ -52,6 +52,14 @@ public class RegistrationController extends HttpServlet {
         UserService userService = (UserService) req.getServletContext().getAttribute("userService");
         userService.register(user, password);
 
-        resp.sendRedirect("/iti-store/login");
+        resp.sendRedirect(req.getContextPath() + "/login");
+    }
+
+    /**
+     * RegistrationFilter validates trimmed values, so store them trimmed too.
+     */
+    private String trimmed(HttpServletRequest req, String field) {
+        String value = req.getParameter(field);
+        return value == null ? null : value.trim();
     }
 }

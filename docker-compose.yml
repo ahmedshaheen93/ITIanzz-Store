@@ -1,0 +1,74 @@
+# Runs ITI Store with an Oracle XE database.
+#
+#   cp .env.example .env    # then fill in the values
+#   docker compose up --build
+#
+# App:  http://localhost:8080/iti-store
+# Mail: http://localhost:8025 (Mailpit; every email the app sends lands here)
+# The first Oracle start takes a few minutes; the app waits until it is healthy.
+
+services:
+  oracle:
+    image: gvenzl/oracle-xe:21-slim-faststart
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?set ORACLE_PASSWORD in .env}
+      # creates the application schema in the XEPDB1 pluggable database
+      APP_USER: ${DB_USER:-ITISTORE}
+      APP_USER_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    # uncomment to reach the database from the host (SQL Developer, etc.)
+    # ports:
+    #   - "1521:1521"
+    healthcheck:
+      # healthy only once the app user can actually log in to XEPDB1
+      # (the image's own healthcheck.sh turns healthy before that)
+      test: ["CMD-SHELL", "echo \"select 'DB_READY' from dual;\" | sqlplus -s -L \"$${APP_USER}/$${APP_USER_PASSWORD}@//localhost:1521/XEPDB1\" | grep -q DB_READY"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+
+  # catches all outgoing mail (nothing reaches real inboxes); web UI on port 8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      oracle:
+        condition: service_healthy
+    environment:
+      ITI_STORE_DB_URL: jdbc:oracle:thin:@//oracle:1521/XEPDB1
+      ITI_STORE_DB_USER: ${DB_USER:-ITISTORE}
+      ITI_STORE_DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      # "update" creates/updates tables from the entities (needed on a fresh database)
+      ITI_STORE_DDL_AUTO: ${DDL_AUTO:-update}
+      # signs remember-me cookies and password reset links
+      ITI_STORE_SECRET: ${ITI_STORE_SECRET:?set ITI_STORE_SECRET in .env}
+      # password for admin@store.com, used only if no admin exists yet
+      ITI_STORE_ADMIN_PASSWORD: ${ITI_STORE_ADMIN_PASSWORD:-}
+      # public URL used in emailed links
+      ITI_STORE_BASE_URL: ${ITI_STORE_BASE_URL:-http://localhost:8080/iti-store}
+      # outgoing mail (password reset, scratch cards); defaults to the Mailpit service.
+      # For real delivery set these in .env (e.g. smtp.gmail.com, 587, user, app password).
+      ITI_STORE_SMTP_HOST: ${SMTP_HOST:-mailpit}
+      ITI_STORE_SMTP_PORT: ${SMTP_PORT:-1025}
+      ITI_STORE_SMTP_USER: ${SMTP_USER:-}
+      ITI_STORE_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      ITI_STORE_SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      ITI_STORE_MAIL_FROM: ${MAIL_FROM:-no-reply@iti-store.local}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      # uploaded images
+      - app-data:/home/app/iti-store
+    restart: unless-stopped
+
+volumes:
+  oracle-data:
+  app-data:

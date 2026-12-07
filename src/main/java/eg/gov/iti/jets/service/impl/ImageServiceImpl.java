@@ -43,9 +43,13 @@ public class ImageServiceImpl implements ImageService {
             String savePath = null;
             fileName = getFileName(part);
             if (fileName != null && !fileName.isBlank()) {
-                savePath = path + File.separator + fileName;
+                // never trust the client's file name as a path: keep only the base name
+                // and prefix a random id so uploads cannot escape the folder or
+                // overwrite each other
+                String safeName = UUID.randomUUID() + "_" + sanitize(fileName);
+                savePath = uploadDir.toPath().resolve(safeName).toString();
                 part.write(savePath);
-                savedPaths.put(fileName, savePath);
+                savedPaths.put(safeName, savePath);
             }
         }
         Set<Image> images = new HashSet<>(0);
@@ -63,10 +67,16 @@ public class ImageServiceImpl implements ImageService {
     }
 
     private String getFileName(Part part) {
-        for (String content : part.getHeader("content-disposition").split(";")) {
-            if (content.trim().startsWith("filename"))
-                return content.substring(content.indexOf("=") + 2, content.length() - 1);
+        return part.getSubmittedFileName();
+    }
+
+    private String sanitize(String fileName) {
+        // strip any directory part (both separators, since browsers differ)
+        String baseName = fileName.substring(Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\')) + 1);
+        String cleaned = baseName.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (cleaned.isBlank() || cleaned.chars().allMatch(c -> c == '.')) {
+            cleaned = "image";
         }
-        return null;
+        return cleaned.length() > 100 ? cleaned.substring(cleaned.length() - 100) : cleaned;
     }
 }

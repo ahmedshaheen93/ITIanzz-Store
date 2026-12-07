@@ -1,3 +1,4 @@
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
@@ -173,7 +174,7 @@
                     </div>
                     <div class="col-lg-5 mr-3 text-center text-md-left">
                         <h2 class="h2-responsive text-center text-md-left product-name font-weight-bold dark-grey-text mb-1 ml-xl-0 ml-4">
-                            <strong>${requestScope.product.productName}</strong>
+                            <strong>${fn:escapeXml(requestScope.product.productName)}</strong>
                         </h2>
                         <c:forEach items="${requestScope.product.categories}" var="category">
                     <span style="font-size: 15px"
@@ -206,7 +207,7 @@
                                      data-parent="#accordionEx" style="">
                                     <div class="card-body">
                                         <c:if test="${!empty requestScope.product.description}">
-                                            <p>${requestScope.product.description}</p>
+                                            <p>${fn:escapeXml(requestScope.product.description)}</p>
                                         </c:if>
                                         <c:if test="${empty requestScope.product.description}">
                                             <p>no description founded</p>
@@ -239,7 +240,7 @@
                                         <c:if test="${!requestScope.product.expirationDate.equals('')}">
                                             product expire date: ${requestScope.product.expirationDate}<br>
                                         </c:if>
-                                        product manufacture: ${requestScope.product.manufacturingName} <br>
+                                        product manufacture: ${fn:escapeXml(requestScope.product.manufacturingName)} <br>
                                         product manufacture date: ${requestScope.product.manufacturingDate} <br>
                                     </div>
                                 </div>
@@ -332,7 +333,7 @@
                                     </div>
                                     <div class="col-md-10">
                                         <p>
-                                            <a class="float-left"><strong>${review.userName}</strong></a>
+                                            <a class="float-left"><strong>${fn:escapeXml(review.userName)}</strong></a>
 
                                             <c:forEach begin="1" end="5" varStatus="loop">
                                                 <c:choose>
@@ -348,7 +349,7 @@
                                             </c:forEach>
                                         </p>
                                         <div class="clearfix"></div>
-                                        <p>${review.reviewMessage}</p>
+                                        <p>${fn:escapeXml(review.reviewMessage)}</p>
                                     </div>
                                 </div>
                             </div>

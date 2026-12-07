@@ -73,6 +73,8 @@ public class StoreController extends HttpServlet {
         Store newStoreInstance = storeService.getStoreInfo();
 
         req.getServletContext().setAttribute("storeInstance", newStoreInstance);
+
+        resp.sendRedirect(req.getContextPath() + "/store");
         
         // super.doPost(req, resp);
     }

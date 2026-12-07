@@ -13,14 +13,20 @@ import java.io.IOException;
 @WebServlet(name = "DeleteProduct", urlPatterns = {"/deleteProduct"})
 public class DeleteProduct extends HttpServlet {
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        // POST only: a GET link could be triggered by any page the admin visits (CSRF)
 
         ProductService productService = (ProductService) getServletContext().getAttribute("productService");
         String idParam = req.getParameter("id");
-        if (idParam != null) {
-            Product product = productService.findById(Long.parseLong(idParam));
-            productService.remveProduct(product);
+        try {
+            Product product = idParam == null ? null : productService.findById(Long.parseLong(idParam));
+            if (product != null) {
+                productService.remveProduct(product);
+            }
+        } catch (NumberFormatException e) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
         }
-        resp.sendRedirect("/iti-store/products");
+        resp.sendRedirect(req.getContextPath() + "/products");
     }
 }

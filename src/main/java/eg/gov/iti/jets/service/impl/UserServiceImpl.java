@@ -7,8 +7,11 @@ import eg.gov.iti.jets.model.Role;
 import eg.gov.iti.jets.model.User;
 import eg.gov.iti.jets.model.dto.UserDto;
 import eg.gov.iti.jets.repository.UserRepository;
+import eg.gov.iti.jets.repository.impl.ImageRepositoryImpl;
 import eg.gov.iti.jets.repository.impl.UserRepositoryImpl;
 import eg.gov.iti.jets.service.UserService;
+import eg.gov.iti.jets.utilty.RandomPassword;
+import eg.gov.iti.jets.utilty.SignedToken;
 import eg.gov.iti.jets.utilty.UserMapper;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 
@@ -16,10 +19,14 @@ import javax.persistence.NoResultException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 public class UserServiceImpl implements UserService {
 
+    private static final Logger logger = Logger.getLogger(UserServiceImpl.class.getName());
+    public static final int LOGIN_TOKEN_SECONDS = 60 * 60 * 24 * 60;
+    private static final int RESET_TOKEN_SECONDS = 60 * 60;
     private static UserServiceImpl instance;
     private UserRepository userRepository;
 
@@ -39,6 +46,11 @@ public class UserServiceImpl implements UserService {
         return UserMapper.mapUser(user);
     }
 
+    /**
+     * Writes the whole DTO (including balance and role) to the database. Only for
+     * trusted internal callers such as creating the default admin; user facing
+     * profile edits must go through {@link #updateProfile}.
+     */
     @Override
     public UserDto update(UserDto userDto, String password) {
         //hashing the password before store it in db
@@ -63,7 +75,9 @@ public class UserServiceImpl implements UserService {
         UserDto userDto = null;
         try {
             User user = userRepository.findByEmail(email);
-            boolean validPass = BCrypt.checkpw(password, user.getPassword());
+            boolean validPass = password != null && user.getPassword() != null
+                    && user.getPassword().startsWith("$2")
+                    && BCrypt.checkpw(password, user.getPassword());
             if (validPass) {
                 userDto = UserMapper.mapUser(user);
             }
@@ -78,11 +92,15 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Double addUserBalance(UserDto userDto, Double amount) throws UserBalanceViolation {
-        Double newBalance = userDto.getBalance() + amount;
+        // use the balance stored in the database, not the possibly stale session copy
+        User user = userRepository.findById(userDto.getUserId());
+        if (user == null) {
+            throw new UserBalanceViolation("user not found");
+        }
+        Double newBalance = user.getBalance() + amount;
         if (newBalance < 0) {
             throw new UserBalanceViolation();
         }
-        User user = userRepository.findById(userDto.getUserId());
         return userRepository.addUserBalance(user, newBalance);
     }
 
@@ -99,11 +117,11 @@ public class UserServiceImpl implements UserService {
         try {
             User user = userRepository.findById(userId);
             System.out.println("from repo" + user);
-            if (user != null) {
-                userDto = UserMapper.mapUser(user);
+            if (user == null) {
+                throw new NoResultException();
             }
+            userDto = UserMapper.mapUser(user);
         } catch (NoResultException e) {
-            e.printStackTrace();
             throw new UserNotFoundException(String.format("%s not found on the database or " +
                     "incorrect id ", userId));
         }
@@ -114,7 +132,12 @@ public class UserServiceImpl implements UserService {
     public void checkAdminExistence() {
         List<User> allAdmins = userRepository.findALlAdminUsers();
         if (allAdmins.size() < 1) {
-            String password = "admin";
+            String password = System.getenv("ITI_STORE_ADMIN_PASSWORD");
+            if (password == null || password.isBlank()) {
+                password = RandomPassword.getRandomPassword(16);
+                logger.warning("No admin user found. Created admin@store.com with generated password: "
+                        + password + " (set ITI_STORE_ADMIN_PASSWORD to choose it). Change it after first login.");
+            }
             User user = new User();
             user.setFirstName("Default");
             user.setLastName("Admin");
@@ -143,12 +166,11 @@ public class UserServiceImpl implements UserService {
         UserDto userDto = null;
         try {
             User user = userRepository.findByEmail(email);
-            System.out.println(user);
             if (user != null) {
                 userDto = UserMapper.mapUser(user);
             }
         } catch (NoResultException e) {
-            e.printStackTrace();
+            // no user with this email: a normal outcome (e.g. registration), not an error
         }
         return userDto;
     }
@@ -159,4 +181,81 @@ public class UserServiceImpl implements UserService {
     }
 
 
+    @Override
+    public UserDto updateProfile(Long userId, UserDto changes, Long imageId, String newPassword)
+            throws UserNotFoundException {
+        User user = userRepository.findById(userId);
+        if (user == null) {
+            throw new UserNotFoundException(String.format("%s not found on the database", userId));
+        }
+        user.setFirstName(changes.getFirstName());
+        user.setLastName(changes.getLastName());
+        user.setPhone(changes.getPhone());
+        user.setAddress(changes.getAddress());
+        if (changes.getBirthDate() != null) {
+            user.setBirthDate(LocalDate.parse(changes.getBirthDate()));
+        }
+        if (imageId != null) {
+            user.setUserImage(ImageRepositoryImpl.getInstance().findById(imageId));
+        }
+        if (newPassword != null && !newPassword.isBlank()) {
+            user.setPassword(BCrypt.hashpw(newPassword, BCrypt.gensalt()));
+        }
+        return UserMapper.mapUser(userRepository.update(user));
+    }
+
+    @Override
+    public String createLoginToken(String email) {
+        User user = findUserEntityByEmail(email);
+        if (user == null) {
+            return null;
+        }
+        return SignedToken.create(SignedToken.PURPOSE_LOGIN, user.getEmail(), user.getPassword(), LOGIN_TOKEN_SECONDS);
+    }
+
+    @Override
+    public UserDto findByLoginToken(String token) {
+        User user = SignedToken.readEmail(token).map(this::findUserEntityByEmail).orElse(null);
+        if (user != null && SignedToken.verify(token, SignedToken.PURPOSE_LOGIN, user.getEmail(), user.getPassword())) {
+            return UserMapper.mapUser(user);
+        }
+        return null;
+    }
+
+    @Override
+    public String createPasswordResetToken(String email) {
+        User user = findUserEntityByEmail(email);
+        if (user == null) {
+            return null;
+        }
+        return SignedToken.create(SignedToken.PURPOSE_PASSWORD_RESET, user.getEmail(), user.getPassword(),
+                RESET_TOKEN_SECONDS);
+    }
+
+    @Override
+    public boolean resetPassword(String token, String newPassword) {
+        if (newPassword == null || newPassword.isBlank()) {
+            return false;
+        }
+        User user = SignedToken.readEmail(token).map(this::findUserEntityByEmail).orElse(null);
+        if (user == null
+                || !SignedToken.verify(token, SignedToken.PURPOSE_PASSWORD_RESET, user.getEmail(), user.getPassword())) {
+            return false;
+        }
+        // the new hash invalidates this reset token and all remember-me cookies
+        user.setPassword(BCrypt.hashpw(newPassword, BCrypt.gensalt()));
+        userRepository.update(user);
+        return true;
+    }
+
+    private User findUserEntityByEmail(String email) {
+        if (email == null) {
+            return null;
+        }
+        try {
+            return userRepository.findByEmail(email);
+        } catch (NoResultException e) {
+            return null;
+        }
+    }
 }
